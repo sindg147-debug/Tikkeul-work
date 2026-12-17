@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="프리랜서 3.3% 원천징수 실수령액 계산기. 목표 실수령액으로 세전 계약액을 역산하고, 선금·잔금 회차별 실입금액과 견적서를 한 번에 만드세요.">
+<title>프리랜서 3.3% 실수령액 계산기</title>
+<style>
+  :root{
+    --ink:#111827;
+    --ink-2:#374151;
+    --muted:#6b7280;
+    --line:#e5e7eb;
+    --line-2:#d1d5db;
+    --bg:#f4f5f7;
+    --card:#ffffff;
+    --accent:#4338ca;
+    --accent-soft:#eef0ff;
+    --accent-2:#0f766e;
+    --warn:#b45309;
+    --warn-soft:#fffbeb;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(17,24,39,.04), 0 8px 24px rgba(17,24,39,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:15px;
+    line-height:1.55;
+    -webkit-text-size-adjust:100%;
+    word-break:keep-all;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+  /* ---------- 헤더 ---------- */
+  .hero{padding:6px 2px 20px}
+  .eyebrow{
+    display:inline-block;margin:0 0 10px;padding:5px 10px;border-radius:999px;
+    background:var(--accent-soft);color:var(--accent);
+    font-size:12px;font-weight:700;letter-spacing:.02em;
+  }
+  h1{margin:0 0 8px;font-size:clamp(23px,4.6vw,32px);line-height:1.25;letter-spacing:-.02em}
+  .hero p{margin:0;color:var(--muted);font-size:14.5px}
+
+  /* ---------- 모드 탭 ---------- */
+  .tabs{display:flex;gap:8px;background:#e9eaee;padding:5px;border-radius:14px;margin:0 0 18px}
+  .tab{
+    flex:1;border:0;background:transparent;border-radius:10px;padding:11px 10px;
+    font:inherit;font-size:14.5px;font-weight:700;color:var(--ink-2);cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px;transition:.15s;
+  }
+  .tab span{font-size:11.5px;font-weight:500;color:var(--muted)}
+  .tab.active{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(17,24,39,.12)}
+  .tab.active span{color:var(--accent);opacity:.8}
+
+  /* ---------- 레이아웃 ---------- */
+  /* 모바일: 결과 요약 → 입력 → 상세표 / 데스크톱: 왼쪽 입력 · 오른쪽 결과 */
+  .grid{
+    display:grid;grid-template-columns:1fr;gap:16px;align-items:start;
+    grid-template-areas:"hero" "form" "detail";
+  }
+  .result-hero{grid-area:hero}
+  .col-form{grid-area:form}
+  .col-detail{grid-area:detail}
+  @media(min-width:900px){
+    .grid{
+      grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
+      grid-template-areas:"form hero" "form detail";
+    }
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card + .card{margin-top:16px}
+  .pad{padding:20px}
+  @media(max-width:520px){.pad{padding:16px}}
+
+  .block + .block{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+  .block h2{
+    display:flex;align-items:center;gap:8px;margin:0 0 12px;
+    font-size:14px;letter-spacing:.01em;color:var(--ink);
+  }
+  .block h2 .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:20px;height:20px;border-radius:6px;background:var(--accent);color:#fff;
+    font-size:11.5px;font-weight:800;flex:none;
+  }
+  .block h2 .hint{margin-left:auto;font-size:12px;font-weight:500;color:var(--muted)}
+
+  /* ---------- 입력 ---------- */
+  label.field{display:block;margin:0 0 6px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+  .money{
+    display:flex;align-items:center;gap:8px;
+    border:1.5px solid var(--line-2);border-radius:12px;padding:10px 14px;background:#fff;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .money:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+  .money input{
+    flex:1;min-width:0;border:0;outline:0;background:transparent;
+    font:inherit;font-size:22px;font-weight:800;letter-spacing:-.01em;color:var(--ink);
+    text-align:right;font-variant-numeric:tabular-nums;
+  }
+  .money .won{font-size:15px;font-weight:700;color:var(--muted);flex:none}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .chip{
+    border:1px solid var(--line-2);background:#fff;border-radius:999px;
+    padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer;
+  }
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+
+  .seg{display:flex;flex-wrap:wrap;gap:8px}
+  .seg label{
+    position:relative;flex:1 1 130px;min-width:0;cursor:pointer;
+  }
+  .seg input{position:absolute;opacity:0;pointer-events:none}
+  .seg .box{
+    display:block;border:1.5px solid var(--line-2);border-radius:12px;padding:11px 12px;
+    background:#fff;transition:.15s;
+  }
+  .seg .box strong{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.01em}
+  .seg .box small{display:block;margin-top:2px;font-size:11.5px;color:var(--muted);line-height:1.4}
+  .seg input:checked + .box{border-color:var(--accent);background:var(--accent-soft)}
+  .seg input:checked + .box strong{color:var(--accent)}
+  .seg input:focus-visible + .box{box-shadow:0 0 0 4px var(--accent-soft)}
+
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:480px){.row2{grid-template-columns:1fr}}
+  input.txt, select.txt, textarea.txt{
+    width:100%;border:1.5px solid var(--line-2);border-radius:10px;padding:9px 12px;
+    font:inherit;font-size:14px;color:var(--ink);background:#fff;outline:0;transition:.15s;
+  }
+  input.txt:focus, select.txt:focus, textarea.txt:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+  select.txt{appearance:none;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%236b7280' d='M1.4.6 6 5.2 10.6.6 12 2 6 8 0 2z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+  textarea.txt{resize:vertical;min-height:60px;line-height:1.5}
+
+  .checklist{display:flex;flex-direction:column;gap:8px;margin-top:2px}
+  .check{
+    display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);
+    border-radius:10px;background:#fcfcfd;cursor:pointer;
+  }
+  .check input{margin:2px 0 0;width:17px;height:17px;accent-color:var(--accent);flex:none}
+  .check .t{font-size:13px;line-height:1.45;color:var(--ink-2)}
+  .check .t b{display:block;font-size:13px;color:var(--ink);margin-bottom:1px}
+
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .btn{
+    flex:1 1 auto;border:0;border-radius:12px;padding:13px 18px;font:inherit;font-size:14.5px;font-weight:800;
+    cursor:pointer;transition:.15s;letter-spacing:-.01em;
+  }
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(67,56,202,.24)}
+  .btn-primary:hover{background:#372fa8}
+  .btn-ghost{background:#fff;color:var(--ink-2);border:1.5px solid var(--line-2);flex:0 0 auto}
+  .btn-ghost:hover{border-color:var(--ink-2)}
+
+  /* ---------- 결과 ---------- */
+  .result-hero{
+    background:linear-gradient(160deg,#312e81,#4338ca 55%,#4f46e5);
+    color:#fff;border-radius:var(--radius);padding:20px;box-shadow:0 10px 30px rgba(49,46,129,.28);
+  }
+  .result-hero .cap{font-size:12.5px;font-weight:600;opacity:.82;letter-spacing:.01em}
+  .result-hero .big{margin:4px 0 0;font-size:clamp(30px,7vw,40px);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}
+  .result-hero .big span{font-size:18px;font-weight:700;opacity:.9;margin-left:3px}
+  .result-hero .note{margin:10px 0 0;font-size:12.5px;line-height:1.5;opacity:.9}
+  .kv{margin-top:14px;border-top:1px solid rgba(255,255,255,.22);padding-top:12px;display:grid;gap:7px}
+  .kv div{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}
+  .kv span{opacity:.82}
+  .kv b{font-variant-numeric:tabular-nums;font-weight:700}
+
+  .mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .mini{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+  .mini .k{font-size:11.5px;color:var(--muted);font-weight:600}
+  .mini .v{margin-top:2px;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .mini .v small{font-size:11.5px;font-weight:600;color:var(--muted);margin-left:2px}
+
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  .tbl th,.tbl td{padding:9px 6px;font-size:13px;text-align:right;border-bottom:1px solid var(--line)}
+  .tbl th{font-size:11.5px;font-weight:700;color:var(--muted);background:#fafafb;white-space:nowrap}
+  .tbl th:first-child,.tbl td:first-child{text-align:left}
+  .tbl tr:last-child td{border-bottom:0}
+  .tbl tfoot td{font-weight:800;background:#fafafb;border-top:1.5px solid var(--line-2);border-bottom:0}
+  .tbl .sub{display:block;font-size:11px;color:var(--muted);font-weight:500}
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .footnote{margin:9px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
+  .callout{
+    margin-top:12px;padding:12px 13px;border-radius:11px;background:var(--warn-soft);
+    border:1px solid #fde68a;color:#7c2d12;font-size:12.5px;line-height:1.55;
+  }
+  .callout.info{background:#f0fdfa;border-color:#99f6e4;color:#115e59}
+
+  /* ---------- 견적서(인쇄 영역) ---------- */
+  .sheet-card{margin-top:16px}
+  .sheet-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .sheet-head h2{margin:0;font-size:14px}
+  .sheet-head p{margin:0;font-size:12px;color:var(--muted)}
+  .sheet{
+    background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px 24px;
+    color:#111;font-size:12.5px;line-height:1.6;
+  }
+  .sheet h3{margin:0;font-size:22px;letter-spacing:.24em;font-weight:800;text-align:center}
+  .sheet .sub-en{margin:2px 0 16px;text-align:center;font-size:9.5px;letter-spacing:.32em;color:#6b7280}
+  .sheet .meta{display:flex;justify-content:space-between;gap:14px;font-size:11.5px;color:#374151;border-bottom:1px solid #d1d5db;padding-bottom:9px;margin-bottom:14px}
+  .parties{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+  .party{border:1px solid #d1d5db;border-radius:6px;padding:9px 11px}
+  .party .role{font-size:10px;font-weight:800;letter-spacing:.1em;color:#4338ca;margin-bottom:5px}
+  .party dl{margin:0;display:grid;grid-template-columns:56px 1fr;gap:2px 8px;font-size:11.5px}
+  .party dt{color:#6b7280}
+  .party dd{margin:0;word-break:break-all;min-height:16px}
+  .sheet table{width:100%;border-collapse:collapse;font-size:12px}
+  .sheet th,.sheet td{border:1px solid #d1d5db;padding:7px 8px;vertical-align:middle}
+  .sheet th{background:#f3f4f6;font-weight:700;font-size:11.5px;text-align:center}
+  .sheet td.r{text-align:right}
+  .sheet td.c{text-align:center}
+  .sum-tbl td{font-variant-numeric:tabular-nums}
+  .sum-tbl td.lbl{background:#f9fafb;font-weight:700;width:38%}
+  .sum-tbl tr.total td{font-weight:800;background:#eef0ff}
+  .sheet h4{margin:16px 0 6px;font-size:12px;font-weight:800;letter-spacing:.02em}
+  .terms{margin:0;padding-left:16px;font-size:11.5px;line-height:1.65;color:#1f2937}
+  .terms li{margin-bottom:2px}
+  .sign{margin-top:20px;text-align:center;font-size:12px;color:#374151}
+  .sign .line{display:inline-block;margin-top:8px;border-top:1px solid #9ca3af;padding-top:5px;min-width:190px;font-size:11px;color:#6b7280}
+  .sheet .disc{margin-top:12px;font-size:10.5px;color:#6b7280;border-top:1px dashed #d1d5db;padding-top:8px}
+
+  /* ---------- 인쇄 ---------- */
+  @media print{
+    @page{size:A4;margin:16mm 14mm}
+    body{background:#fff;font-size:11pt}
+    .wrap{max-width:none;padding:0}
+    .hero,.tabs,.col-form,.result-hero,.col-detail,.sheet-card .sheet-head,.no-print{display:none !important}
+    .sheet-card{margin:0;border:0;box-shadow:none;padding:0;background:#fff}
+    .sheet{border:0;border-radius:0;padding:0;font-size:10.5pt}
+    .sheet h3{font-size:24pt}
+    .sheet table{page-break-inside:auto}
+    .sheet tr{page-break-inside:avoid}
+    .terms li{page-break-inside:avoid}
+  }
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  /* ---------- 티끌작업실 이동 링크 ---------- */
+  .site-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px;font-size:13px;font-weight:600}
+  .site-nav a{color:var(--ink-2);text-decoration:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;line-height:1.2;transition:.15s}
+  .site-nav a:hover{border-color:var(--accent);color:var(--accent)}
+  .site-nav .home{font-weight:700;color:var(--accent)}
+  .site-nav.bottom{margin:16px 0 0;justify-content:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="site-nav no-print" aria-label="티끌작업실 메뉴">
+    <a class="home" href="./">← 티끌작업실</a>
+    <a href="hub.html">데스크 셋업 번호 검색 허브 →</a>
+  </nav>
+
+  <header class="hero">
+    <p class="eyebrow">프리랜서 · 외주 정산 도구</p>
+    <h1>프리랜서 3.3% 실수령액 계산기</h1>
+    <p>목표 실수령액으로 세전 계약액을 역산하거나, 계약액으로 실제 입금액을 확인하세요. 선금·잔금 정산표와 견적서까지 한 번에.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="계산 모드">
+    <button type="button" class="tab active" data-mode="reverse" role="tab" aria-selected="true">
+      역산 모드 <span>목표 실수령 → 세전 계약액</span>
+    </button>
+    <button type="button" class="tab" data-mode="settle" role="tab" aria-selected="false">
+      정산 모드 <span>계약액 → 실수령액</span>
+    </button>
+  </div>
+
+  <div class="grid">
+
+    <!-- ================= 결과 요약 ================= -->
+    <div class="result-hero">
+      <div class="cap" id="heroCap">목표 실수령액</div>
+      <p class="big" id="heroValue">0<span>원</span></p>
+      <p class="note" id="heroNote">금액을 입력하면 실시간으로 계산됩니다.</p>
+      <div class="kv">
+        <div><span id="kvLabel1">세전 계약액</span><b id="kv1">0원</b></div>
+        <div><span id="kvLabel2">원천징수 3.3%</span><b id="kv2">0원</b></div>
+        <div><span id="kvLabel3">총 청구액(VAT 포함)</span><b id="kv3">0원</b></div>
+      </div>
+    </div>
+
+    <!-- ================= 입력 ================= -->
+    <div class="col-form">
+      <div class="card pad">
+
+        <section class="block" style="border:0;padding-top:0;margin-top:0">
+          <h2><span class="num">1</span> <label for="amountInput" id="amountLabel" style="margin:0">목표 실수령액</label></h2>
+          <div class="money">
+            <input id="amountInput" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="amountHelp">
+            <span class="won">원</span>
+          </div>
+          <div class="chips" id="chips">
+            <button type="button" class="chip" data-amt="1000000">100만</button>
+            <button type="button" class="chip" data-amt="2000000">200만</button>
+            <button type="button" class="chip" data-amt="3000000">300만</button>
+            <button type="button" class="chip" data-amt="5000000">500만</button>
+            <button type="button" class="chip" data-amt="10000000">1,000만</button>
+          </div>
+          <p class="footnote" id="amountHelp" style="margin-top:8px">통장에 실제로 들어와야 하는 금액을 적어주세요.</p>
+        </section>
+
+        <section class="block">
+          <h2><span class="num">2</span> 세금 방식</h2>
+          <div class="seg" id="taxSeg">
+            <label>
+              <input type="radio" name="tax" value="freelance" checked>
+              <span class="box"><strong>프리랜서 3.3%</strong><small>소득세 3% + 지방소득세 0.3% 원천징수</small></span>
+            </label>
+            <label>
+              <input type="radio" name="tax" value="vat">
+              <span class="box"><strong>부가세 10% 별도</strong><small>공급가액에 VAT 10%를 더해 청구</small></span>
+            </label>
+          </div>
+          <div class="row2" style="margin-top:10px">
+            <div>
+              <label class="field" for="unitSelect">끝전 처리</label>
+              <select class="txt" id="unitSelect">
+                <option value="1" selected>원 단위 절사 (1원 미만 버림)</option>
+                <option value="10">10원 미만 절사</option>
+              </select>
+            </div>
+            <div id="splitWrap">
+              <label class="field" for="splitSelect">지급 조건</label>
+              <select class="txt" id="splitSelect">
+                <option value="100" selected>일시불 100%</option>
+                <option value="50">선금 50% · 잔금 50%</option>
+                <option value="30">선금 30% · 잔금 70%</option>
+                <option value="custom">직접 입력</option>
+              </select>
+            </div>
+          </div>
+          <div class="row2" id="customSplit" style="margin-top:10px;display:none">
+            <div>
+              <label class="field" for="prePercent">선금 비율 (%)</label>
+              <input class="txt" id="prePercent" type="text" inputmode="numeric" value="40">
+            </div>
+            <div>
+              <label class="field">&nbsp;</label>
+              <div class="money" style="padding:9px 12px"><span class="won" style="font-size:13px" id="preHint">선금 40% · 잔금 60%</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="block">
+          <h2><span class="num">3</span> 견적서 정보 <span class="hint">인쇄 시 그대로 반영</span></h2>
+          <div class="row2">
+            <div>
+              <label class="field" for="jobName">작업명</label>
+              <input class="txt" id="jobName" type="text" placeholder="예: 브랜드 상세페이지 디자인">
+            </div>
+            <div>
+              <label class="field" for="qDate">견적일</label>
+              <input class="txt" id="qDate" type="date">
+            </div>
+          </div>
+          <div class="row2" style="margin-top:10px">
+            <div>
+              <label class="field" for="validDays">견적 유효기간</label>
+              <select class="txt" id="validDays">
+                <option value="7">7일</option>
+                <option value="14" selected>14일</option>
+                <option value="30">30일</option>
+              </select>
+            </div>
+            <div>
+              <label class="field" for="qty">수량 / 단위</label>
+              <input class="txt" id="qty" type="text" placeholder="1식" value="1식">
+            </div>
+          </div>
+
+          <h2 style="margin:16px 0 8px;font-size:12.5px;color:var(--muted);font-weight:700">공급자 (나)</h2>
+          <div class="row2">
+            <div><label class="field" for="supName">상호 / 성명</label><input class="txt" id="supName" type="text" placeholder="홍길동 (프리랜서)"></div>
+            <div><label class="field" for="supBiz">사업자등록번호</label><input class="txt" id="supBiz" type="text" inputmode="numeric" placeholder="000-00-00000"></div>
+          </div>
+          <div class="row2" style="margin-top:10px">
+            <div><label class="field" for="supPhone">연락처</label><input class="txt" id="supPhone" type="tel" placeholder="010-0000-0000"></div>
+            <div><label class="field" for="supEmail">이메일</label><input class="txt" id="supEmail" type="email" placeholder="name@example.com"></div>
+          </div>
+          <div style="margin-top:10px"><label class="field" for="supAddr">주소</label><input class="txt" id="supAddr" type="text" placeholder="서울시 …"></div>
+
+          <h2 style="margin:16px 0 8px;font-size:12.5px;color:var(--muted);font-weight:700">수신자 (고객)</h2>
+          <div class="row2">
+            <div><label class="field" for="cliName">회사 / 담당자</label><input class="txt" id="cliName" type="text" placeholder="(주)클라이언트 / 김담당"></div>
+            <div><label class="field" for="cliPhone">연락처</label><input class="txt" id="cliPhone" type="tel" placeholder="010-0000-0000"></div>
+          </div>
+          <div class="row2" style="margin-top:10px">
+            <div><label class="field" for="cliEmail">이메일</label><input class="txt" id="cliEmail" type="email" placeholder="client@example.com"></div>
+            <div><label class="field" for="cliRef">참조 / 프로젝트</label><input class="txt" id="cliRef" type="text" placeholder="프로젝트명"></div>
+          </div>
+        </section>
+
+        <section class="block">
+          <h2><span class="num">4</span> 특약 문구 <span class="hint">체크한 항목만 견적서에</span></h2>
+          <div class="checklist" id="terms"></div>
+          <div style="margin-top:10px">
+            <label class="field" for="extraTerms">추가 특약 (직접 입력)</label>
+            <textarea class="txt" id="extraTerms" placeholder="예: 원본 파일은 잔금 완납 후 전달합니다."></textarea>
+          </div>
+        </section>
+
+        <div class="actions no-print">
+          <button type="button" class="btn btn-primary" id="printBtn">견적서 인쇄 / PDF 저장</button>
+          <button type="button" class="btn btn-ghost" id="resetBtn">초기화</button>
+        </div>
+        <p class="footnote no-print" style="margin-top:10px">PDF로 저장하려면 인쇄 창에서 대상을 <b>‘PDF로 저장’</b>으로 선택하세요. (모바일은 공유 → 인쇄)</p>
+      </div>
+    </div>
+
+    <!-- ================= 결과 상세 ================= -->
+    <div class="col-detail">
+      <div class="card pad">
+        <div class="mini-grid" style="margin-top:0">
+          <div class="mini"><div class="k">소득세 3%</div><div class="v" id="mIncome">0<small>원</small></div></div>
+          <div class="mini"><div class="k">지방소득세 0.3%</div><div class="v" id="mLocal">0<small>원</small></div></div>
+        </div>
+
+        <div style="margin-top:16px">
+          <h2 style="display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13.5px">
+            회차별 실입금액 <span class="hint" id="splitLabel" style="margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:500">일시불 100%</span>
+          </h2>
+          <div class="tbl-wrap">
+            <table class="tbl" id="payTable">
+              <thead>
+                <tr>
+                  <th>회차</th>
+                  <th>비율</th>
+                  <th>세전 금액</th>
+                  <th id="thTax">원천징수</th>
+                  <th>실입금</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+              <tfoot></tfoot>
+            </table>
+          </div>
+          <p class="footnote" id="payNote"></p>
+        </div>
+
+        <div class="callout" id="taxNote">
+          <b>3.3%는 미리 내는 세금입니다.</b> 사업소득 원천징수(소득세 3% + 지방소득세 0.3%)이며, 다음 해 5월 종합소득세 신고에서 정산됩니다. 필요경비·인적공제에 따라 <b>환급 또는 추가 납부</b>가 생길 수 있어요.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 견적서 미리보기 ================= -->
+  <div class="card sheet-card pad">
+    <div class="sheet-head">
+      <h2>견적서 미리보기</h2>
+      <p>이 화면이 그대로 인쇄됩니다.</p>
+    </div>
+
+    <div class="sheet" id="sheet">
+      <h3>견 적 서</h3>
+      <p class="sub-en">QUOTATION</p>
+
+      <div class="meta">
+        <div>견적번호 : <span id="sNo">—</span></div>
+        <div>견적일 : <span id="sDate">—</span></div>
+        <div>유효기간 : <span id="sValid">—</span></div>
+      </div>
+
+      <div class="parties">
+        <div class="party">
+          <div class="role">수신 (CLIENT)</div>
+          <dl>
+            <dt>회사</dt><dd id="sCliName">—</dd>
+            <dt>담당자</dt><dd id="sCliRef">—</dd>
+            <dt>연락처</dt><dd id="sCliPhone">—</dd>
+            <dt>이메일</dt><dd id="sCliEmail">—</dd>
+          </dl>
+        </div>
+        <div class="party">
+          <div class="role">공급 (SUPPLIER)</div>
+          <dl>
+            <dt>상호</dt><dd id="sSupName">—</dd>
+            <dt>사업자</dt><dd id="sSupBiz">—</dd>
+            <dt>연락처</dt><dd id="sSupPhone">—</dd>
+            <dt>이메일</dt><dd id="sSupEmail">—</dd>
+            <dt>주소</dt><dd id="sSupAddr">—</dd>
+          </dl>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th style="width:34%">품목</th><th style="width:16%">수량</th><th style="width:25%">공급가액</th><th style="width:25%">비고</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td id="sJob">—</td>
+            <td class="c" id="sQty">1식</td>
+            <td class="r" id="sSupply">0 원</td>
+            <td class="c" id="sMemo">—</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h4>금액 산출</h4>
+      <table class="sum-tbl">
+        <tbody id="sSumRows"></tbody>
+      </table>
+
+      <h4>대금 지급 일정</h4>
+      <table>
+        <thead><tr><th style="width:20%">구분</th><th style="width:14%">비율</th><th style="width:22%">금액</th><th>지급 시기</th></tr></thead>
+        <tbody id="sPayRows"></tbody>
+      </table>
+
+      <h4>특약사항</h4>
+      <ol class="terms" id="sTerms"></ol>
+
+      <div class="disc">본 견적서는 위 금액과 조건에 한해 유효하며, 세금은 관계 법령에 따라 처리됩니다. 본 계산 결과는 참고용이며 실제 세액은 신고 내용에 따라 달라질 수 있습니다.</div>
+
+      <div class="sign">
+        위와 같이 견적합니다.
+        <br><span class="line" id="sSign">공급자 (인)</span>
+      </div>
+    </div>
+  </div>
+
+  <nav class="site-nav bottom no-print" aria-label="티끌작업실 메뉴">
+    <a class="home" href="./">티끌작업실로 돌아가기</a>
+    <a href="hub.html">데스크 셋업 번호 검색 허브 →</a>
+  </nav>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     설정
+     ========================================================= */
+  var RATE_INCOME = 0.03;   // 소득세 3%
+  var RATE_LOCAL  = 0.003;  // 지방소득세 0.3%
+  var VAT_RATE    = 0.1;    // 부가세 10%
+
+  var TERMS = [
+    { id:"revision", def:true,
+      title:"수정 횟수 제한",
+      text:"본 견적에는 수정 2회가 포함되어 있으며, 추가 수정은 회당 50,000원의 별도 비용이 발생합니다." },
+    { id:"review", def:true,
+      title:"검수 기한",
+      text:"결과물 전달일로부터 7일 이내에 검수를 완료해 주시고, 해당 기간 내 별도 의견이 없으면 검수 완료로 간주합니다." },
+    { id:"cancel", def:true,
+      title:"중도 취소 정산 기준",
+      text:"작업 중도 취소 시 착수금은 반환되지 않으며, 진행된 작업량에 따라 총 계약금액의 30% 이상을 정산합니다." },
+    { id:"extra", def:true,
+      title:"추가 작업 별도 견적",
+      text:"본 견적 범위를 벗어난 추가 작업(페이지 추가, 재디자인, 긴급 대응 등)은 별도 견적으로 진행합니다." },
+    { id:"pay", def:true,
+      title:"대금 지급 기한",
+      text:"잔금은 결과물 전달 후 7일 이내에 지급하며, 지연 시 다음 작업 착수를 보류할 수 있습니다." },
+    { id:"rights", def:true,
+      title:"저작권·사용권 양도",
+      text:"결과물의 사용권은 잔금 완납 시점에 수신자에게 양도되며, 2차 저작물 작성·재판매 권한은 포함하지 않습니다." },
+    { id:"tax", def:false,
+      title:"세금·원천징수 안내",
+      text:"대금은 사업소득 원천징수 3.3%(소득세 3% + 지방소득세 0.3%)를 공제한 금액으로 입금됩니다." },
+    { id:"vat", def:false,
+      title:"부가세 별도 안내",
+      text:"표시 금액은 공급가액이며, 부가세 10%는 별도로 청구됩니다." }
+  ];
+
+  var FIELDS = ["amountInput","unitSelect","prePercent","jobName","qDate","validDays","qty",
+    "supName","supBiz","supPhone","supEmail","supAddr",
+    "cliName","cliPhone","cliEmail","cliRef","extraTerms"];
+
+  var state = {
+    mode:"reverse",
+    tax:"freelance",
+    split:"100"
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+  function el(tag, cls){ var n=document.createElement(tag); if(cls) n.className=cls; return n; }
+
+  /* =========================================================
+     숫자 · 포맷 유틸
+     ========================================================= */
+  function digits(str){ return String(str||"").replace(/[^0-9]/g,""); }
+  function num(str){ var d = digits(str); return d ? parseInt(d,10) : 0; }
+  function comma(n){ return Math.round(n).toLocaleString("ko-KR"); }
+  function won(n){ return comma(n) + " 원"; }
+
+  function roundUnit(v, unit){
+    if (!isFinite(v)) return 0;
+    return unit === 1 ? Math.floor(v) : Math.floor(v/10)*10;
+  }
+
+  /* 3.3% 원천징수: 소득세 3%(절사) → 지방소득세는 소득세의 10%(=0.3%, 절사) */
+  function withhold(gross, unit){
+    var income = roundUnit(gross * RATE_INCOME, unit);
+    var local  = roundUnit(income * 0.1, unit);
+    return { income: income, local: local, total: income + local };
+  }
+
+  function netFreelance(gross, unit){
+    return gross - withhold(gross, unit).total;
+  }
+
+  /* 목표 실수령액을 만족하는 최소 세전 계약액 */
+  function grossFor(target, unit){
+    if (target <= 0) return 0;
+    var g = Math.ceil(target / (1 - (RATE_INCOME + RATE_LOCAL)));
+    var guard = 0;
+    while (netFreelance(g - 1, unit) >= target && guard++ < 50) g--;
+    guard = 0;
+    while (netFreelance(g, unit) < target && guard++ < 500) g++;
+    return g;
+  }
+
+  /* =========================================================
+     회차 나누기
+     ========================================================= */
+  function ratios(){
+    if (state.split === "100") return [100];
+    if (state.split === "50") return [50,50];
+    if (state.split === "30") return [30,70];
+    var p = Math.min(99, Math.max(1, num($("prePercent").value) || 40));
+    return [p, 100-p];
+  }
+
+  function splitParts(total, rs){
+    var parts = [], acc = 0;
+    for (var i=0;i<rs.length;i++){
+      if (i === rs.length-1){ parts.push(total-acc); }
+      else { var v = Math.round(total*rs[i]/100); parts.push(v); acc += v; }
+    }
+    return parts;
+  }
+
+  /* =========================================================
+     계산
+     ========================================================= */
+  function compute(){
+    var input = num($("amountInput").value);
+    var unit = parseInt($("unitSelect").value,10) || 1;
+    var rs = ratios();
+    var r;
+
+    if (state.tax === "vat"){
+      // 부가세 별도: 내 몫(공급가액)을 기준으로 VAT를 얹어 청구
+      var supply = input;
+      if (state.mode === "reverse"){
+        supply = input;               // 목표 실수령 = 공급가액
+      } else {
+        supply = input;               // 입력한 계약액 = 공급가액
+      }
+      var vat = roundUnit(supply * VAT_RATE, unit);
+      r = {
+        supply: supply, income:0, local:0, wh:0, vat: vat,
+        invoice: supply + vat, net: supply, deposit: supply + vat
+      };
+    } else {
+      var supply2, wh2;
+      if (state.mode === "reverse"){
+        supply2 = grossFor(input, unit);
+        // 회차별로 나눠 받을 때 절사 때문에 목표에 못 미치면 1원씩 올린다
+        if (rs.length > 1){
+          var parts0 = splitParts(supply2, rs), sum0 = 0;
+          for (var a=0;a<parts0.length;a++) sum0 += parts0[a] - withhold(parts0[a], unit).total;
+          var guard = 0;
+          while (sum0 < input && guard++ < 200){
+            supply2 += 1;
+            parts0 = splitParts(supply2, rs); sum0 = 0;
+            for (var b=0;b<parts0.length;b++) sum0 += parts0[b] - withhold(parts0[b], unit).total;
+          }
+        }
+        wh2 = withhold(supply2, unit);
+      } else {
+        supply2 = input;
+        wh2 = withhold(supply2, unit);
+      }
+      r = {
+        supply: supply2, income: wh2.income, local: wh2.local, wh: wh2.total, vat: 0,
+        invoice: supply2, net: supply2 - wh2.total, deposit: supply2 - wh2.total
+      };
+    }
+
+    // 회차 계산
+    var parts = splitParts(r.supply, rs), rows = [], sumDeposit = 0, sumTax = 0;
+    for (var i=0;i<parts.length;i++){
+      var grossPart = parts[i], taxPart = 0, vatPart = 0, deposit;
+      if (state.tax === "vat"){
+        vatPart = roundUnit(grossPart * VAT_RATE, unit);
+        deposit = grossPart + vatPart;
+      } else {
+        taxPart = withhold(grossPart, unit).total;
+        deposit = grossPart - taxPart;
+      }
+      sumDeposit += deposit; sumTax += taxPart;
+      rows.push({ name: rs.length === 1 ? "일시불" : (i === 0 ? "선금" : "잔금"),
+                  ratio: rs[i], gross: grossPart, tax: taxPart, vat: vatPart, deposit: deposit });
+    }
+    r.rows = rows; r.sumDeposit = sumDeposit; r.sumTax = sumTax;
+    return r;
+  }
+
+  /* =========================================================
+     렌더
+     ========================================================= */
+  function render(){
+    var r = compute();
+    var input = num($("amountInput").value);
+    var isRev = state.mode === "reverse";
+    var isVat = state.tax === "vat";
+    var rs = ratios();
+
+    // 금액 라벨
+    $("amountLabel").textContent = isRev ? "목표 실수령액" : "세전 계약액 (공급가액)";
+    $("amountHelp").textContent = isRev
+      ? "통장에 실제로 들어와야 하는 금액을 적어주세요."
+      : "계약서에 적힌 세전 금액을 적어주세요.";
+
+    // 히어로
+    $("heroCap").textContent = isRev
+      ? (isVat ? "이 금액을 받으려면 (공급가액)" : "목표 실수령액")
+      : (isVat ? "실수령액 (내 몫)" : "실수령액");
+    $("heroValue").innerHTML = comma(isRev ? input : r.net) + "<span>원</span>";
+
+    $("kvLabel1").textContent = "세전 계약액";
+    $("kvLabel2").textContent = isVat ? "부가세 10% (청구 시 추가)" : "원천징수 3.3%";
+    $("kvLabel3").textContent = "총 청구액 (VAT 포함)";
+
+    $("kv1").textContent = won(r.supply);
+    $("kv2").textContent = won(isVat ? r.vat : r.wh);
+    $("kv3").textContent = won(r.invoice);
+
+    // 히어로 하단 안내
+    var note;
+    if (!input){
+      note = "금액을 입력하면 실시간으로 계산됩니다.";
+    } else if (isRev && isVat){
+      note = "부가세 별도 방식에서는 목표하신 금액이 그대로 공급가액이 되고, 부가세 " + comma(r.vat) + "원을 더해 청구합니다.";
+    } else if (isRev){
+      note = "세전 " + comma(r.supply) + "원으로 계약하면 원천징수 " + comma(r.wh) + "원이 빠져 " + comma(r.net) + "원이 입금됩니다.";
+    } else if (isVat){
+      note = "공급가액 " + comma(r.supply) + "원 + 부가세 " + comma(r.vat) + "원 = " + comma(r.invoice) + "원을 청구합니다.";
+    } else {
+      note = "세전 " + comma(r.supply) + "원에서 " + comma(r.wh) + "원이 빠져 " + comma(r.net) + "원이 입금됩니다.";
+    }
+    $("heroNote").textContent = note;
+
+    $("mIncome").innerHTML = comma(r.income) + "<small>원</small>";
+    $("mLocal").innerHTML = comma(r.local) + "<small>원</small>";
+
+    // 회차 표
+    $("thTax").textContent = isVat ? "부가세" : "원천징수";
+    $("splitLabel").textContent = rs.length === 1
+      ? "일시불 100%"
+      : "선금 " + rs[0] + "% · 잔금 " + rs[1] + "%";
+
+    var tbody = $("payTable").tBodies[0], tfoot = $("payTable").tFoot;
+    tbody.innerHTML = ""; tfoot.innerHTML = "";
+    r.rows.forEach(function(row){
+      var tr = el("tr");
+      tr.innerHTML =
+        "<td>" + row.name + "</td>" +
+        "<td>" + row.ratio + "%</td>" +
+        "<td>" + comma(row.gross) + "</td>" +
+        "<td>" + (isVat ? "+" + comma(row.vat) : "-" + comma(row.tax)) + "</td>" +
+        "<td><b>" + comma(row.deposit) + "</b></td>";
+      tbody.appendChild(tr);
+    });
+    var trf = el("tr");
+    trf.innerHTML = "<td>합계</td><td>100%</td><td>" + comma(r.supply) + "</td><td>" +
+      (isVat ? "+" + comma(r.rows.reduce(function(s,x){return s+x.vat;},0)) : "-" + comma(r.sumTax)) +
+      "</td><td>" + comma(r.sumDeposit) + "</td>";
+    tfoot.appendChild(trf);
+
+    // 회차 절사 안내
+    var diff = r.sumDeposit - (isRev ? input : r.net);
+    if (!input){
+      $("payNote").textContent = "";
+    } else if (rs.length > 1 && !isVat && diff > 0){
+      $("payNote").textContent = "회차별로 나눠 받으면 절사가 회차마다 적용돼 합계가 " + comma(diff) +
+        "원 더 들어올 수 있어요. 목표액을 확실히 채우려고 세전 금액을 " + comma(diff) + "원 올려 잡았습니다.";
+    } else if (rs.length > 1 && !isVat && diff < 0){
+      $("payNote").textContent = "회차별 절사 때문에 합계가 목표보다 " + comma(-diff) + "원 모자랄 수 있어 세전 금액을 " + comma(-diff) + "원 올려 잡았습니다.";
+    } else if (rs.length > 1 && isVat){
+      $("payNote").textContent = "회차별 부가세를 각각 원 단위로 절사해 계산한 금액입니다.";
+    } else {
+      $("payNote").textContent = "";
+    }
+
+    // 세금 안내 박스
+    $("taxNote").className = "callout" + (isVat ? " info" : "");
+    $("taxNote").innerHTML = isVat
+      ? "<b>부가세는 받아서 내는 돈입니다.</b> 공급가액에 10%를 더해 청구하고, 그 부가세는 다음 부가세 신고 때 납부합니다. 내 몫은 공급가액 " + comma(r.supply) + "원이에요. (일반과세자·세금계산서 발행 기준)"
+      : "<b>3.3%는 미리 내는 세금입니다.</b> 사업소득 원천징수(소득세 3% + 지방소득세 0.3%)이며, 다음 해 5월 종합소득세 신고에서 정산됩니다. 필요경비·인적공제에 따라 <b>환급 또는 추가 납부</b>가 생길 수 있어요.";
+
+    renderSheet(r);
+    save();
+  }
+
+  function renderSheet(r){
+    var isVat = state.tax === "vat";
+    var d = $("qDate").value;
+    var dateStr = d ? d.replace(/-/g,".") : "—";
+
+    $("sNo").textContent = d ? "QT-" + d.replace(/-/g,"") + "-01" : "—";
+    $("sDate").textContent = dateStr;
+    $("sValid").textContent = $("validDays").value + "일";
+
+    function put(id, val){ $(id).textContent = val || "—"; }
+    put("sCliName", $("cliName").value);
+    put("sCliRef", $("cliRef").value);
+    put("sCliPhone", $("cliPhone").value);
+    put("sCliEmail", $("cliEmail").value);
+    put("sSupName", $("supName").value);
+    put("sSupBiz", $("supBiz").value);
+    put("sSupPhone", $("supPhone").value);
+    put("sSupEmail", $("supEmail").value);
+    put("sSupAddr", $("supAddr").value);
+    put("sJob", $("jobName").value);
+    put("sQty", $("qty").value);
+    put("sMemo", isVat ? "부가세 별도" : "원천징수 3.3%");
+
+    $("sSupply").textContent = won(r.supply);
+
+    var rows = "";
+    rows += '<tr><td class="lbl">공급가액</td><td class="r">' + won(r.supply) + "</td></tr>";
+    if (isVat){
+      rows += '<tr><td class="lbl">부가세 (10%)</td><td class="r">' + won(r.vat) + "</td></tr>";
+      rows += '<tr class="total"><td class="lbl">청구 합계</td><td class="r">' + won(r.invoice) + "</td></tr>";
+    } else {
+      rows += '<tr><td class="lbl">소득세 (3%)</td><td class="r">-' + won(r.income).replace(" 원","") + " 원</td></tr>";
+      rows += '<tr><td class="lbl">지방소득세 (0.3%)</td><td class="r">-' + won(r.local).replace(" 원","") + " 원</td></tr>";
+      rows += '<tr class="total"><td class="lbl">실입금액</td><td class="r">' + won(r.net) + "</td></tr>";
+    }
+    $("sSumRows").innerHTML = rows;
+
+    var payRows = "";
+    r.rows.forEach(function(row){
+      var when = r.rows.length === 1 ? "작업 완료 후 7일 이내"
+        : (row.name === "선금" ? "계약(착수) 시" : "결과물 전달 후 7일 이내");
+      payRows += "<tr><td class='c'>" + row.name + "</td><td class='c'>" + row.ratio + "%</td><td class='r'>" +
+        comma(row.gross) + " 원</td><td>" + when + "</td></tr>";
+    });
+    $("sPayRows").innerHTML = payRows;
+
+    var terms = TERMS.filter(function(t){ return t.checked; }).map(function(t){
+      if (t.id === "tax" && isVat) return null;
+      if (t.id === "vat" && !isVat) return null;
+      return t.text;
+    }).filter(Boolean);
+    var extra = $("extraTerms").value.trim();
+    if (extra) terms.push(extra);
+    if (!terms.length) terms = ["별도 특약 없음"];
+
+    $("sTerms").innerHTML = terms.map(function(t){
+      return "<li>" + escapeHtml(t) + "</li>";
+    }).join("");
+
+    $("sSign").textContent = ($("supName").value.trim() || "공급자") + " (인)";
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c];
+    });
+  }
+
+  /* =========================================================
+     저장 / 복원
+     ========================================================= */
+  var KEY = "freelance33-calc-v1";
+
+  function save(){
+    try{
+      var data = { mode: state.mode, tax: state.tax, split: state.split,
+                   terms: TERMS.map(function(t){ return t.checked ? 1 : 0; }) };
+      FIELDS.forEach(function(id){ data[id] = $(id).value; });
+      localStorage.setItem(KEY, JSON.stringify(data));
+    }catch(e){}
+  }
+
+  function restore(){
+    var raw;
+    try{ raw = localStorage.getItem(KEY); }catch(e){ return; }
+    if (!raw) return;
+    var d;
+    try{ d = JSON.parse(raw); }catch(e){ return; }
+    FIELDS.forEach(function(id){ if (typeof d[id] === "string") $(id).value = d[id]; });
+    if (Array.isArray(d.terms)){
+      TERMS.forEach(function(t,i){ if (typeof d.terms[i] !== "undefined") t.checked = !!d.terms[i]; });
+    }
+    if (d.split) state.split = d.split;
+  }
+
+  /* =========================================================
+     초기화
+     ========================================================= */
+  function buildTerms(){
+    var box = $("terms");
+    box.innerHTML = "";
+    TERMS.forEach(function(t){
+      t.checked = t.def;
+      var lab = el("label","check");
+      lab.innerHTML = '<input type="checkbox"><span class="t"><b>' + t.title + "</b>" + t.text + "</span>";
+      var cb = lab.querySelector("input");
+      cb.checked = t.checked;
+      cb.addEventListener("change", function(){ t.checked = cb.checked; render(); });
+      box.appendChild(lab);
+    });
+  }
+
+  function defaultDate(){
+    var d = new Date();
+    var m = String(d.getMonth()+1).padStart(2,"0");
+    var day = String(d.getDate()).padStart(2,"0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+
+  function setMode(mode){
+    state.mode = mode;
+    document.querySelectorAll(".tab").forEach(function(btn){
+      var on = btn.getAttribute("data-mode") === mode;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    render();
+  }
+
+  function syncSplitUI(){
+    $("customSplit").style.display = state.split === "custom" ? "" : "none";
+    var p = Math.min(99, Math.max(1, num($("prePercent").value) || 40));
+    $("preHint").textContent = "선금 " + p + "% · 잔금 " + (100-p) + "%";
+  }
+
+  /* =========================================================
+     이벤트
+     ========================================================= */
+  // 금액 입력: 콤마 자동 + 커서 위치 유지
+  $("amountInput").addEventListener("input", function(){
+    var input = this, before = input.value.slice(0, input.selectionStart);
+    var d = digits(input.value);
+    var caretDigits = digits(before).length;
+    var out = d ? parseInt(d,10).toLocaleString("ko-KR") : "";
+    input.value = out;
+    // 커서 복원
+    var pos = 0, seen = 0;
+    if (caretDigits === 0){ pos = 0; }
+    else {
+      while (pos < out.length && seen < caretDigits){
+        if (/[0-9]/.test(out[pos])) seen++;
+        pos++;
+      }
+    }
+    try{ input.setSelectionRange(pos,pos); }catch(e){}
+    render();
+  });
+
+  $("chips").addEventListener("click", function(e){
+    var b = e.target.closest(".chip");
+    if (!b) return;
+    $("amountInput").value = parseInt(b.getAttribute("data-amt"),10).toLocaleString("ko-KR");
+    render();
+    $("amountInput").focus();
+  });
+
+  document.querySelectorAll(".tab").forEach(function(btn){
+    btn.addEventListener("click", function(){ setMode(btn.getAttribute("data-mode")); });
+  });
+
+  $("taxSeg").addEventListener("change", function(e){
+    if (e.target.name === "tax"){ state.tax = e.target.value; render(); }
+  });
+
+  $("splitSelect").addEventListener("change", function(){
+    state.split = $("splitSelect").value;
+    syncSplitUI(); render();
+  });
+
+  $("prePercent").addEventListener("input", function(){
+    var d = digits(this.value).slice(0,2);
+    this.value = d;
+    syncSplitUI(); render();
+  });
+
+  ["unitSelect"].forEach(function(id){
+    $(id).addEventListener("change", render);
+  });
+
+  FIELDS.forEach(function(id){
+    var n = $(id);
+    if (!n) return;
+    if (id === "amountInput" || id === "prePercent") return;
+    n.addEventListener("input", render);
+    n.addEventListener("change", render);
+  });
+
+  $("printBtn").addEventListener("click", function(){
+    render();
+    window.print();
+  });
+
+  $("resetBtn").addEventListener("click", function(){
+    if (!confirm("입력한 내용을 모두 지우고 처음 상태로 돌아갈까요?")) return;
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    FIELDS.forEach(function(id){ if ($(id).tagName === "SELECT") return; $(id).value = ""; });
+    $("qty").value = "1식";
+    $("prePercent").value = "40";
+    $("validDays").value = "14";
+    $("unitSelect").value = "1";
+    $("splitSelect").value = "100";
+    $("qDate").value = defaultDate();
+    document.querySelector('input[name="tax"][value="freelance"]').checked = true;
+    state.tax = "freelance"; state.split = "100";
+    TERMS.forEach(function(t){ t.checked = t.def; });
+    var cbs = $("terms").querySelectorAll("input");
+    TERMS.forEach(function(t,i){ if (cbs[i]) cbs[i].checked = t.checked; });
+    syncSplitUI();
+    setMode("reverse");
+  });
+
+  /* =========================================================
+     시작
+     ========================================================= */
+  buildTerms();
+  $("qDate").value = defaultDate();
+  restore();
+  if (state.split === "custom") $("prePercent").value = $("prePercent").value || "40";
+  $("splitSelect").value = state.split;
+  document.querySelectorAll('input[name="tax"]').forEach(function(r){
+    r.checked = r.value === state.tax;
+  });
+  var cbs0 = $("terms").querySelectorAll("input");
+  TERMS.forEach(function(t,i){ if (cbs0[i]) cbs0[i].checked = t.checked; });
+  syncSplitUI();
+  setMode(state.mode);
+  if (!num($("amountInput").value)) {
+    $("amountInput").value = "3,000,000";
+    render();
+  }
+})();
+</script>
+</body>
+</html>

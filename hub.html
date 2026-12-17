@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="재택·데스크 셋업 추천 아이템 모음. 포스팅에 적힌 상품번호를 입력하면 바로 찾을 수 있습니다.">
+<title>추천 아이템 모음 | 재택·데스크 셋업</title>
+
+<!--
+  ┌──────────────────────────────────────────────────────────────┐
+  │  사용법 (이 주석은 화면에 보이지 않습니다)                       │
+  │                                                              │
+  │  1. 아래 스크립트의 ITEMS 배열만 고치면 목록이 바뀝니다.      │
+  │  2. 쿠팡 파트너스에서 링크를 발급받아 url 에 붙여넣으세요.        │
+  │     - 예: url: "https://link.coupang.com/a/XXXXXX"            │
+  │     - url 이 "" 또는 "#" 이면 '링크 준비 중' 안내가 뜹니다.      │
+  │  3. no 에는 쿠팡 상품번호(숫자)를 넣으세요.                      │
+  │     포스팅에 "상품번호 1234567890" 처럼 적어 두면                │
+  │     방문자가 검색창에 숫자만 넣어 바로 찾을 수 있습니다.          │
+  │  4. img 에 상품 이미지 주소를 넣으면 썸네일이 나옵니다.           │
+  │     비워 두면 카테고리 아이콘이 대신 표시됩니다.                  │
+  │  5. 항목을 추가하려면 { ... }, 한 줄을 복사해 붙이면 됩니다.      │
+  └──────────────────────────────────────────────────────────────┘
+-->
+
+<style>
+  :root{
+    --ink:#191919;
+    --ink-2:#3d3d3d;
+    --muted:#8a8a8a;
+    --line:#e7e7e7;
+    --bg:#ffffff;
+    --soft:#f6f7f9;
+    --accent:#2b6cb0;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;
+    -webkit-text-size-adjust:100%;
+    word-break:keep-all;
+    line-height:1.5;
+  }
+  .page{max-width:560px;margin:0 auto;padding:0 20px calc(48px + env(safe-area-inset-bottom))}
+
+  /* ---------- 헤더 ---------- */
+  header{padding:36px 0 18px;text-align:center}
+  h1{margin:0 0 10px;font-size:26px;line-height:1.3;font-weight:800;letter-spacing:-.02em}
+  .disclosure{
+    margin:0 auto;max-width:420px;
+    font-size:13px;line-height:1.55;color:var(--muted);
+  }
+  .disclosure b{color:var(--ink-2);font-weight:600}
+
+  /* ---------- 검색 ---------- */
+  .search-wrap{
+    position:sticky;top:0;z-index:10;padding:6px 0 12px;
+    background:linear-gradient(#fff 78%,rgba(255,255,255,.92) 100%);
+  }
+  .search{
+    display:flex;align-items:center;gap:10px;
+    border:1px solid var(--line);border-radius:12px;background:#fff;
+    padding:0 14px;height:50px;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .search:focus-within{border-color:#c7d7e8;box-shadow:0 0 0 3px rgba(43,108,176,.08)}
+  .search svg{flex:none;width:18px;height:18px;color:#9aa0a6}
+  .search input{
+    flex:1;min-width:0;border:0;outline:0;background:transparent;
+    font:inherit;font-size:16px;color:var(--ink);
+  }
+  .search input::placeholder{color:#a9adb3}
+  .search .clear{
+    display:none;flex:none;border:0;background:#eef0f2;color:#6b7280;
+    width:22px;height:22px;border-radius:50%;font-size:13px;line-height:1;cursor:pointer;
+    align-items:center;justify-content:center;
+  }
+  .search .clear.on{display:flex}
+  .count{
+    margin:8px 2px 0;font-size:12px;color:var(--muted);min-height:16px;
+  }
+
+  /* ---------- 목록 ---------- */
+  ul.items{list-style:none;margin:6px 0 0;padding:0}
+  li.item{
+    display:flex;gap:14px;align-items:flex-start;
+    padding:16px 2px;border-bottom:1px solid var(--line);
+    text-decoration:none;color:inherit;
+    transition:background .15s;
+  }
+  li.item:first-child{padding-top:4px}
+  li.item:hover{background:#fcfcfd}
+  li.item a.item-link{
+    display:flex;gap:14px;align-items:flex-start;width:100%;
+    text-decoration:none;color:inherit;
+  }
+
+  .thumb{
+    flex:none;width:76px;height:76px;border-radius:12px;overflow:hidden;
+    background:var(--soft);display:flex;align-items:center;justify-content:center;
+    font-size:30px;line-height:1;
+  }
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+
+  .body{min-width:0;flex:1;padding-top:2px}
+  .name{
+    display:flex;gap:6px;align-items:baseline;
+    margin:0 0 5px;font-size:16px;font-weight:700;line-height:1.35;letter-spacing:-.01em;
+  }
+  .name .idx{color:var(--ink-2);font-weight:800;flex:none}
+  .desc{margin:0;font-size:13.5px;line-height:1.5;color:#7b7b7b}
+  .no{margin:6px 0 0;font-size:11px;color:#b3b7bd;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .no b{font-weight:600;color:#9aa0a6}
+
+  /* ---------- 빈 결과 ---------- */
+  .empty{
+    display:none;text-align:center;padding:44px 10px 30px;color:var(--muted);
+  }
+  .empty.on{display:block}
+  .empty .ico{font-size:30px;margin-bottom:10px}
+  .empty p{margin:0 0 6px;font-size:14.5px;color:var(--ink-2);font-weight:600}
+  .empty small{font-size:12.5px;line-height:1.6;display:block}
+
+  /* ---------- 푸터 ---------- */
+  footer{
+    margin-top:34px;padding-top:18px;border-top:1px solid var(--line);
+    font-size:12px;line-height:1.7;color:var(--muted);text-align:center;
+  }
+  footer .big{font-size:12.5px;color:var(--ink-2);margin-bottom:10px}
+  footer a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid #dcdcdc}
+
+  /* ---------- 토스트 ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);
+    background:rgba(25,25,25,.92);color:#fff;font-size:13px;
+    padding:11px 16px;border-radius:999px;opacity:0;pointer-events:none;
+    transition:opacity .18s, transform .18s;z-index:50;max-width:86vw;text-align:center;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  @media (min-width:600px){
+    header{padding:52px 0 22px}
+    h1{font-size:30px}
+    .thumb{width:84px;height:84px}
+  }
+
+  /* ---------- 티끌작업실 이동 링크 ---------- */
+  .site-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:12px;font-size:13px;font-weight:600}
+  .site-nav a{color:var(--ink-2);text-decoration:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;line-height:1.2;transition:.15s}
+  .site-nav a:hover{border-color:var(--accent);color:var(--accent)}
+  .site-nav .home{font-weight:700;color:var(--accent)}
+  .site-nav.bottom{margin:16px 0 0;justify-content:center}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <nav class="site-nav" aria-label="티끌작업실 메뉴">
+    <a class="home" href="./">← 티끌작업실</a>
+    <a href="calculator.html">프리랜서 3.3% 계산기 →</a>
+  </nav>
+
+  <header>
+    <h1>추천 아이템 모음</h1>
+    <p class="disclosure">
+      이 포스팅은 <b>쿠팡 파트너스 활동</b>의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.
+    </p>
+  </header>
+
+  <div class="search-wrap">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="M20 20l-3.6-3.6"></path>
+      </svg>
+      <input id="q" type="text" inputmode="numeric" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
+             placeholder="상품번호나 상품명으로 검색하세요" aria-label="상품번호 또는 상품명 검색">
+      <button type="button" class="clear" id="clear" aria-label="검색어 지우기">✕</button>
+    </div>
+    <p class="count" id="count"></p>
+  </div>
+
+  <ul class="items" id="list" role="list"></ul>
+
+  <div class="empty" id="empty">
+    <div class="ico">🔍</div>
+    <p id="emptyTitle">해당 상품번호가 없어요</p>
+    <small>포스팅에 적힌 번호를 다시 확인해 주세요.<br>번호는 숫자만 입력하면 됩니다.</small>
+  </div>
+
+  <footer>
+    <div class="big">필요한 아이템이 있으면 댓글로 알려주세요 🙌</div>
+    <div>가격·재고·배송 조건은 쿠팡 사정에 따라 달라질 수 있습니다.</div>
+    <div style="margin-top:8px">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>
+  </footer>
+
+  <nav class="site-nav bottom" aria-label="티끌작업실 메뉴">
+    <a class="home" href="./">티끌작업실로 돌아가기</a>
+    <a href="calculator.html">프리랜서 3.3% 계산기 →</a>
+  </nav>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     목록 데이터 — 여기만 고치면 됩니다.
+     no   : 쿠팡 상품번호 (숫자만, 문자열로)
+     url  : 쿠팡 파트너스 링크 (발급 전에는 "" 또는 "#")
+     img  : 상품 이미지 주소 (없으면 "")
+     icon : 이미지가 없을 때 보여줄 아이콘
+     ============================================================ */
+  var ITEMS = [
+    {
+      no: "1000000001",
+      name: "노트북 거치대 (알루미늄, 각도 조절)",
+      desc: "목 높이에 맞춰 세워 쓰는 재택 필수품",
+      url: "#",
+      img: "",
+      icon: "💻"
+    },
+    {
+      no: "1000000002",
+      name: "무소음 저소음 키보드",
+      desc: "새벽 작업·통화 중에도 조용한 타건감",
+      url: "#",
+      img: "",
+      icon: "⌨️"
+    },
+    {
+      no: "1000000003",
+      name: "모니터 암 (싱글, 가스 스프링)",
+      desc: "책상 위를 비우고 화면을 눈높이로",
+      url: "#",
+      img: "",
+      icon: "🖥️"
+    },
+    {
+      no: "1000000004",
+      name: "데스크 매트 (대형, 방수)",
+      desc: "키보드·마우스 소리를 잡아주는 기본템",
+      url: "#",
+      img: "",
+      icon: "🗂️"
+    },
+    {
+      no: "1000000005",
+      name: "모니터 조명 (비대면 조명)",
+      desc: "화면 반사 없이 책상만 밝히는 조명",
+      url: "#",
+      img: "",
+      icon: "💡"
+    }
+  ];
+
+  var listEl = document.getElementById("list");
+  var qEl = document.getElementById("q");
+  var clearEl = document.getElementById("clear");
+  var countEl = document.getElementById("count");
+  var emptyEl = document.getElementById("empty");
+  var emptyTitleEl = document.getElementById("emptyTitle");
+  var toastEl = document.getElementById("toast");
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  function digitsOnly(s){ return String(s || "").replace(/[^0-9]/g, ""); }
+
+  function hasLink(item){
+    return item.url && item.url !== "#";
+  }
+
+  function render(filter){
+    var q = (filter || "").trim();
+    var qDigits = digitsOnly(q);
+    var shown = 0;
+    var html = "";
+
+    for (var i = 0; i < ITEMS.length; i++){
+      var it = ITEMS[i];
+      var match;
+      if (!q) match = true;
+      else if (qDigits) match = String(it.no).indexOf(qDigits) !== -1;
+      else match = (it.name + " " + it.desc).toLowerCase().indexOf(q.toLowerCase()) !== -1;
+
+      if (!match) continue;
+      shown++;
+
+      var href = hasLink(it) ? it.url : "#";
+      var thumb = it.img
+        ? '<div class="thumb"><img src="' + esc(it.img) + '" alt="" loading="lazy"></div>'
+        : '<div class="thumb" aria-hidden="true">' + (it.icon || "📦") + "</div>";
+
+      html +=
+        '<li class="item" role="listitem">' +
+          '<a class="item-link" href="' + esc(href) + '"' +
+            (hasLink(it) ? ' target="_blank" rel="noopener noreferrer sponsored"' : ' data-placeholder="1" aria-disabled="true"') + '>' +
+            thumb +
+            '<div class="body">' +
+              '<p class="name"><span class="idx">' + shown + "</span>" + esc(it.name) + "</p>" +
+              '<p class="desc">' + esc(it.desc) + "</p>" +
+              '<p class="no">상품번호 <b>' + esc(it.no) + "</b></p>" +
+            "</div>" +
+          "</a>" +
+        "</li>";
+    }
+
+    listEl.innerHTML = html;
+
+    emptyEl.classList.toggle("on", shown === 0);
+    if (!q){
+      countEl.textContent = "전체 " + ITEMS.length + "개";
+      emptyTitleEl.textContent = "해당 상품번호가 없어요";
+    } else if (shown === 0){
+      countEl.textContent = "";
+      emptyTitleEl.textContent = qDigits ? ("상품번호 " + qDigits + " 을(를) 찾지 못했어요") : "검색 결과가 없어요";
+    } else {
+      countEl.textContent = shown + "개 찾았어요";
+    }
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("on"); }, 2200);
+  }
+
+  qEl.addEventListener("input", function(){
+    var v = this.value;
+    // 숫자를 입력하면 숫자만 남겨 표시 (붙여넣기 대비)
+    var d = digitsOnly(v);
+    if (v && d && /^[\s0-9-]+$/.test(v) && v !== d){
+      this.value = d;
+    }
+    clearEl.classList.toggle("on", !!this.value);
+    render(this.value);
+  });
+
+  clearEl.addEventListener("click", function(){
+    qEl.value = "";
+    clearEl.classList.remove("on");
+    render("");
+    qEl.focus();
+  });
+
+  // 자리표시자 링크 안내
+  listEl.addEventListener("click", function(e){
+    var a = e.target.closest("a.item-link");
+    if (!a) return;
+    if (a.getAttribute("data-placeholder")){
+      e.preventDefault();
+      toast("링크 준비 중이에요. 곧 연결됩니다!");
+    }
+  });
+
+  render("");
+})();
+</script>
+</body>
+</html>
