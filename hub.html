@@ -15,9 +15,8 @@
   │  2. 쿠팡 파트너스에서 링크를 발급받아 url 에 붙여넣으세요.        │
   │     - 예: url: "https://link.coupang.com/a/XXXXXX"            │
   │     - url 이 "" 또는 "#" 이면 '링크 준비 중' 안내가 뜹니다.      │
-  │  3. no 에는 쿠팡 상품번호(숫자)를 넣으세요.                      │
-  │     포스팅에 "상품번호 1234567890" 처럼 적어 두면                │
-  │     방문자가 검색창에 숫자만 넣어 바로 찾을 수 있습니다.          │
+  │  3. no 에는 릴스·포스팅에 안내할 상품번호를 넣으세요.            │
+  │     예: "101" → 방문자가 검색창에 101 만 넣어도 바로 찾습니다.   │
   │  4. img 에 상품 이미지 주소를 넣으면 썸네일이 나옵니다.           │
   │     비워 두면 카테고리 아이콘이 대신 표시됩니다.                  │
   │  5. 항목을 추가하려면 { ... }, 한 줄을 복사해 붙이면 됩니다.      │
@@ -177,8 +176,8 @@
         <circle cx="11" cy="11" r="7"></circle>
         <path d="M20 20l-3.6-3.6"></path>
       </svg>
-      <input id="q" type="text" inputmode="numeric" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
-             placeholder="상품번호나 상품명으로 검색하세요" aria-label="상품번호 또는 상품명 검색">
+      <input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
+             placeholder="예: 101 또는 노트북 거치대" aria-label="상품번호 또는 상품명 검색">
       <button type="button" class="clear" id="clear" aria-label="검색어 지우기">✕</button>
     </div>
     <p class="count" id="count"></p>
@@ -213,51 +212,43 @@
 
   /* ============================================================
      목록 데이터 — 여기만 고치면 됩니다.
-     no   : 쿠팡 상품번호 (숫자만, 문자열로)
+     no   : 상품번호 (릴스에 안내하는 3자리 숫자, 문자열로)
      url  : 쿠팡 파트너스 링크 (발급 전에는 "" 또는 "#")
      img  : 상품 이미지 주소 (없으면 "")
      icon : 이미지가 없을 때 보여줄 아이콘
      ============================================================ */
   var ITEMS = [
     {
-      no: "1000000001",
-      name: "노트북 거치대 (알루미늄, 각도 조절)",
-      desc: "목 높이에 맞춰 세워 쓰는 재택 필수품",
-      url: "#",
+      no: "101",
+      name: "홈플래닛 접이식 휴대용 알루미늄 노트북 거치대 (휴대용 파우치 포함)",
+      desc: "9,990원 · 접어서 파우치에 넣고 어디서든 목 높이에 맞춰 쓰는 거치대",
+      url: "https://link.coupang.com/a/jx18NEdNTw",
       img: "",
       icon: "💻"
     },
     {
-      no: "1000000002",
-      name: "무소음 저소음 키보드",
-      desc: "새벽 작업·통화 중에도 조용한 타건감",
-      url: "#",
+      no: "102",
+      name: "로지텍 무선마우스 M170 (블랙)",
+      desc: "10,830원 · 건전지로 오래 쓰는 무선 마우스, 블랙",
+      url: "https://link.coupang.com/a/jx2avfQZhI",
+      img: "",
+      icon: "🖱️"
+    },
+    {
+      no: "103",
+      name: "앱코 저소음 풀배열 멤브레인 108키 키보드 MK108 (오트밀)",
+      desc: "18,900원 · 새벽 작업에도 조용한 풀배열 108키, 오트밀",
+      url: "https://link.coupang.com/a/jx2cbql7PE",
       img: "",
       icon: "⌨️"
     },
     {
-      no: "1000000003",
-      name: "모니터 암 (싱글, 가스 스프링)",
-      desc: "책상 위를 비우고 화면을 눈높이로",
-      url: "#",
+      no: "104",
+      name: "AULA 타란튤라 F87 Pro 독거미 기계식키보드 (네이비그레이)",
+      desc: "43,800원 · 87키 기계식 키보드, 네이비그레이",
+      url: "https://link.coupang.com/a/jx2d13sGA1",
       img: "",
-      icon: "🖥️"
-    },
-    {
-      no: "1000000004",
-      name: "데스크 매트 (대형, 방수)",
-      desc: "키보드·마우스 소리를 잡아주는 기본템",
-      url: "#",
-      img: "",
-      icon: "🗂️"
-    },
-    {
-      no: "1000000005",
-      name: "모니터 조명 (비대면 조명)",
-      desc: "화면 반사 없이 책상만 밝히는 조명",
-      url: "#",
-      img: "",
-      icon: "💡"
+      icon: "⌨️"
     }
   ];
 
