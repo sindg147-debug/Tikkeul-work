@@ -17,7 +17,8 @@
   │     - url 이 "" 또는 "#" 이면 '링크 준비 중' 안내가 뜹니다.      │
   │  3. no 에는 릴스·포스팅에 안내할 상품번호를 넣으세요.            │
   │     예: "101" → 방문자가 검색창에 101 만 넣어도 바로 찾습니다.   │
-  │  4. img 에 상품 이미지 주소를 넣으면 썸네일이 나옵니다.           │
+  │  4. img 에 상품 썸네일 경로를 넣으면 좌측에 썸네일이 나옵니다.     │
+  │     (assets/item-101.png ~ item-104.png, 자체 제작 이미지)        │
   │     비워 두면 카테고리 아이콘이 대신 표시됩니다.                  │
   │  5. 항목을 추가하려면 { ... }, 한 줄을 복사해 붙이면 됩니다.      │
   └──────────────────────────────────────────────────────────────┘
@@ -102,6 +103,7 @@
     flex:none;width:76px;height:76px;border-radius:12px;overflow:hidden;
     background:var(--soft);display:flex;align-items:center;justify-content:center;
     font-size:30px;line-height:1;
+    box-shadow:inset 0 0 0 1px rgba(25,25,25,.05);
   }
   .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 
@@ -194,6 +196,7 @@
   <footer>
     <div class="big">필요한 아이템이 있으면 댓글로 알려주세요 🙌</div>
     <div>가격·재고·배송 조건은 쿠팡 사정에 따라 달라질 수 있습니다.</div>
+    <div style="margin-top:8px">상품 썸네일은 저작권 안전을 위해 자체 제작한 이미지이며, 실제 상품 외관은 쿠팡 상세페이지에서 확인해 주세요.</div>
     <div style="margin-top:8px">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>
   </footer>
 
@@ -223,7 +226,7 @@
       name: "홈플래닛 접이식 휴대용 알루미늄 노트북 거치대 (휴대용 파우치 포함)",
       desc: "9,990원 · 접어서 파우치에 넣고 어디서든 목 높이에 맞춰 쓰는 거치대",
       url: "https://link.coupang.com/a/jx2Iu5NbgW",
-      img: "",
+      img: "assets/item-101.png",
       icon: "💻"
     },
     {
@@ -231,7 +234,7 @@
       name: "로지텍 무선마우스 M170 (블랙)",
       desc: "10,830원 · 건전지로 오래 쓰는 무선 마우스, 블랙",
       url: "https://link.coupang.com/a/jx2QZLknSe",
-      img: "",
+      img: "assets/item-102.png",
       icon: "🖱️"
     },
     {
@@ -239,7 +242,7 @@
       name: "앱코 저소음 풀배열 멤브레인 108키 키보드 MK108 (오트밀)",
       desc: "18,900원 · 새벽 작업에도 조용한 풀배열 108키, 오트밀",
       url: "https://link.coupang.com/a/jx2Ucohr5g",
-      img: "",
+      img: "assets/item-103.png",
       icon: "⌨️"
     },
     {
@@ -247,7 +250,7 @@
       name: "AULA LEOBOG 독거미 F87 Pro 한글 기계식 키보드 (다크올리비아)",
       desc: "42,800원 · 87키 기계식 키보드, 다크올리비아 · LEOBOG 세이야축",
       url: "https://link.coupang.com/a/jx2WLfS6Kq",
-      img: "",
+      img: "assets/item-104.png",
       icon: "⌨️"
     }
   ];
